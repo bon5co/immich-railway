@@ -4,9 +4,13 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+  schedule:
+    # Weekly rebuild so the rolling tags keep tracking immich-server v3 and the newest
+    # 19-vectorchord1.x.y Postgres image.
+    - cron: '0 3 * * 1'
 
 jobs:
-  publish:
+  server:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -25,5 +29,46 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/bon5co/immich-railway:3.1.0
+            ghcr.io/bon5co/immich-railway:3
             ghcr.io/bon5co/immich-railway:latest
+
+  postgres:
+    runs-on: ubuntu-latest
+    env:
+      # Immich documents Postgres >= 14, < 20 and VectorChord >= 0.3, < 2.0. Moving past either
+      # range is a deliberate edit here, never an automatic crossing.
+      PG_MAJOR: '19'
+      VCHORD_MAJOR: '1'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve the newest 19-vectorchord1.x.y tag of ghcr.io/immich-app/postgres
+        id: upstream
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS "https://ghcr.io/token?service=ghcr.io&scope=repository:immich-app/postgres:pull" | jq -r .token)
+          tags=$(curl -fsS -H "Authorization: Bearer ${token}" "https://ghcr.io/v2/immich-app/postgres/tags/list?n=1000" \
+            | jq -r '.tags[]' | grep -E "^${PG_MAJOR}-vectorchord${VCHORD_MAJOR}\.[0-9]+\.[0-9]+$" | sort -V)
+          newest=$(echo "$tags" | tail -1)
+          [ -n "$newest" ] || { echo "no ${PG_MAJOR}-vectorchord${VCHORD_MAJOR}.x.y tag found" >&2; exit 1; }
+          echo "newest upstream: $newest"
+          echo "tag=$newest" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: postgres
+          push: true
+          build-args: |
+            IMMICH_PG_TAG=${{ steps.upstream.outputs.tag }}
+          tags: |
+            ghcr.io/bon5co/immich-postgres-railway:${{ env.PG_MAJOR }}
+            ghcr.io/bon5co/immich-postgres-railway:latest
