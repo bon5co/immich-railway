@@ -1,9 +1,12 @@
 # immich-railway
 
-Railway wrapper image for [Immich](https://immich.app) v3.1.0, used by the
-[Immich Railway template](https://railway.com/deploy).
+Railway wrapper images for [Immich](https://immich.app), used by the
+[Immich Railway template](https://railway.com/deploy). Both images are rolling
+major-line tags, rebuilt every Monday by GitHub Actions.
 
-`FROM ghcr.io/immich-app/immich-server:v3.1.0` plus two Railway fixes:
+## `ghcr.io/bon5co/immich-railway:3` (and `:latest`)
+
+`FROM ghcr.io/immich-app/immich-server:v3` plus two Railway fixes:
 
 1. **Anonymous admin claim is closed.** Stock Immich serves
    `POST /api/auth/admin-sign-up` with no authentication, so the first stranger
@@ -17,6 +20,15 @@ Railway wrapper image for [Immich](https://immich.app) v3.1.0, used by the
    `127.0.0.1`; a thin nginx opens `$PORT` only after seeding, and proxies large
    uploads and the socket.io websocket unchanged.
 
-Machine learning, media location (`/data`), Postgres and Redis are configured by
-the template, not this image. Built and pushed to
-`ghcr.io/bon5co/immich-railway:3.1.0` by GitHub Actions.
+## `ghcr.io/bon5co/immich-postgres-railway:19` (and `:latest`)
+
+`ghcr.io/immich-app/postgres` publishes only `<pg-major>-vectorchord<version>`
+tags and no bare major tag, so this image carries the line itself. The weekly
+build resolves the newest `19-vectorchord1.x.y` tag and builds `postgres/Dockerfile`
+on it. Immich documents Postgres `>= 14, < 20` and VectorChord `>= 0.3, < 2.0`,
+and the workflow stays inside both ranges. The image is otherwise unchanged:
+`PGDATA=/var/lib/postgresql/data`, `VOLUME /var/lib/postgresql`, so mount the
+Railway volume at `/var/lib/postgresql`.
+
+Machine learning, media location (`/data`) and Redis are configured by the
+template, not these images.

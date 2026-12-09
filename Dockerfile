@@ -1,4 +1,5 @@
-FROM ghcr.io/immich-app/immich-server:v3.1.0
+# upstream: immich-app/immich
+FROM ghcr.io/immich-app/immich-server:v3
 
 # Railway wrapper for Immich.
 #
