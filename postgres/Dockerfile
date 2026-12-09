@@ -19,3 +19,10 @@ ARG IMMICH_PG_TAG=19
 FROM ghcr.io/immich-app/postgres:${IMMICH_PG_TAG}
 ARG IMMICH_PG_TAG
 LABEL org.opencontainers.image.base.name="ghcr.io/immich-app/postgres:${IMMICH_PG_TAG}"
+
+# First-boot settings the Railway template needs, baked here and not published as template
+# variables (a literal template variable reaches the deployer as a blank required field).
+# The data directory stays at upstream's PGDATA, so no PGDATA is set.
+ENV POSTGRES_USER=postgres \
+    POSTGRES_DB=immich \
+    POSTGRES_INITDB_ARGS=--data-checksums

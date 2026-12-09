@@ -32,4 +32,13 @@ RUN chmod +x /usr/local/bin/railway-entrypoint.sh
 # a mount anywhere is unambiguous.
 ENV IMMICH_MEDIA_LOCATION=/data
 
+# Connection defaults for the Railway template's own services. Baked here and not published as
+# template variables: a literal template variable reaches the deployer as a blank required field.
+# The values match the immich-postgres-railway image (role postgres, database immich) and the
+# valkey service's default port.
+ENV DB_PORT=5432 \
+    DB_USERNAME=postgres \
+    DB_DATABASE_NAME=immich \
+    REDIS_PORT=6379
+
 ENTRYPOINT ["tini", "--", "/usr/local/bin/railway-entrypoint.sh"]
